@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {mixMemories} from '../src/mix-memories.ts';
+const photos=Array.from({length:764},(_,i)=>({id:i,date:i<571?'2026-01-01':null}));
+const mixed=mixMemories(photos);
+assert.equal(new Set(mixed.map(p=>p.id)).size,764);
+assert.deepEqual(mixed.filter(p=>p.date),photos.filter(p=>p.date));
+assert.deepEqual(mixed,mixMemories(photos));
+assert.equal(mixed.filter(p=>!p.date).length,193);
+for(let start=0;start<764;start+=191)assert.ok(mixed.slice(start,start+191).some(p=>!p.date));
+assert.ok(photos[0].id===0&&photos[763].id===763);
+console.log('mix memories: all photos retained, dated order stable, undated distributed');

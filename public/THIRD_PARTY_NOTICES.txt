@@ -1,0 +1,12 @@
+MediaPipe Tasks Vision 1.1.1 — Copyright The MediaPipe Authors.
+Source: https://github.com/google-ai-edge/mediapipe
+License: Apache-2.0; full upstream license and supplemental notices: licenses/mediapipe-LICENSE.txt
+Official web sample consulted for task initialization and video frame inference:
+https://github.com/google-ai-edge/mediapipe-samples-web/blob/main/src/workers/hand-landmarker.worker.ts
+License: Apache-2.0. Project-specific temporal gesture mapping is newly written.
+
+Hand Landmarker float16 v1, unmodified.
+Source: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20%28Lite_Full%29%20with%20Fairness%20Oct%202021.pdf
+Runtime/model assets are loaded from this local application. Camera starts only on an explicit button click.
