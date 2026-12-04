@@ -38,3 +38,9 @@ MediaPipe and the bundled hand model retain their upstream notices; see `public/
 ## Hosting
 
 The app currently expects the domain root (`/`). Repository-subpath hosting requires configuring asset URLs first.
+
+## Recording layouts (2026-12-04)
+
+The default URL preserves the landscape scene and adjustable camera frame. Add `?layout=portrait` for a centered 9:16 recording stage: camera in the upper third, tree in the lower two thirds. Landscape camera placement is stored separately and is not overwritten by portrait mode. Record the central portrait region for vertical video.
+
+The current opening is driven by index-finger circles, followed by a bottom-up rotating reveal. Random photos follow rotation speed; two open palms pause the tree and hide photos. Hand skeletons show all 21 joints. Public photo inventory remains empty.

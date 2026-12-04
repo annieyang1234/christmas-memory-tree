@@ -1,8 +1,9 @@
+import {portrait} from '../layout';
 import {useEffect,useRef,useState} from 'react';
 import type {ReactNode,PointerEvent} from 'react';
 
 type Rect={x:number;y:number;width:number};
-const storageKey='christmas-camera-frame-v1';
+const storageKey=portrait?'christmas-camera-portrait-v1':'christmas-camera-frame-v1';
 function fit(rect:Rect):Rect{
  const width=Math.max(80,Math.min(rect.width,640,innerWidth-16,(innerHeight-16)*4/3));
  return {width,x:Math.max(8,Math.min(rect.x,innerWidth-width-8)),y:Math.max(8,Math.min(rect.y,innerHeight-width*.75-8))};
@@ -18,7 +19,7 @@ export function CameraFrame({enabled,children}:{enabled:boolean;children:ReactNo
  useEffect(()=>{const resize=()=>setRect(r=>fit(r));window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
  useEffect(()=>{const timer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(rect));}catch{/* Private browsing may disable storage. */}},150);return()=>clearTimeout(timer);},[rect]);
  const begin=(event:PointerEvent<HTMLElement>,resize:boolean)=>{
-  if(event.button!==0)return;event.preventDefault();event.stopPropagation();
+  if(portrait||event.button!==0)return;event.preventDefault();event.stopPropagation();
   event.currentTarget.setPointerCapture(event.pointerId);
   drag.current={id:event.pointerId,x:event.clientX,y:event.clientY,rect,resize};
  };

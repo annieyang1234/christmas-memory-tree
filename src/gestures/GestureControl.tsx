@@ -4,21 +4,26 @@ import {drawHands} from './draw-hands';
 import {CameraFrame} from './CameraFrame';
 import type {SceneCue} from '../effects/types';
 import type {HandLandmarkerResult} from '@mediapipe/tasks-vision';
-export function GestureControl({onRotate,onCue,onActive}:{onRotate:(r:number)=>void;onCue:(c:SceneCue)=>void;onActive:(active:boolean)=>void}){
+export function GestureControl({onRotate,onCue,onActive,onFreeze,enableRequest,sensitive}:{onRotate:(r:number)=>void;onCue:(c:SceneCue)=>void;onActive:(active:boolean)=>void;onFreeze:(frozen:boolean)=>void;enableRequest:number;sensitive:boolean}){
  const [gain,setGain]=useState(1);
  const [panel,setPanel]=useState(false),[enabled,setEnabled]=useState(false),[status,setStatus]=useState('摄像头尚未开启');
- const actions=useRef({onRotate,onCue,onActive,gain}),video=useRef<HTMLVideoElement>(null),overlay=useRef<HTMLCanvasElement>(null);actions.current={onRotate,onCue,onActive,gain};
+ const actions=useRef({onRotate,onCue,onActive,onFreeze,gain,sensitive}),video=useRef<HTMLVideoElement>(null),overlay=useRef<HTMLCanvasElement>(null);actions.current={onRotate,onCue,onActive,onFreeze,gain,sensitive};
+ useEffect(()=>{if(enableRequest>0){setPanel(true);setEnabled(true);}},[enableRequest]);
  useEffect(()=>{
-  if(!enabled)return;let cancelled=false,stream:MediaStream|undefined,worker:Worker|undefined,busy=false,ready=false,startup:ReturnType<typeof setTimeout>|undefined,raf=0,lastFrame=-1,lastRun=0,lastBurst=-10000,lastFlight=-10000;
+  if(!enabled)return;let cancelled=false,stream:MediaStream|undefined,worker:Worker|undefined,busy=false,ready=false,startup:ReturnType<typeof setTimeout>|undefined,raf=0,lastFrame=-1,lastRun=0,lastBurst=-10000,lastFlight=-10000,lastBoth=-10000;
   const mappers=new Map<string,GestureMapper>();
-  const stop=()=>{actions.current.onActive(false);cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());clearTimeout(startup);worker?.terminate();worker=undefined;const element=video.current;if(element&&element.srcObject===stream)element.srcObject=null;};
+  const stop=()=>{actions.current.onFreeze(false);actions.current.onActive(false);cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());clearTimeout(startup);worker?.terminate();worker=undefined;const element=video.current;if(element&&element.srcObject===stream)element.srcObject=null;};
   (async()=>{try{
    setStatus('正在准备摄像头');stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});
    stream.getVideoTracks().forEach(track=>track.addEventListener('ended',()=>{if(!cancelled){setStatus('摄像头已停止，请重新开启');setEnabled(false);}},{once:true}));
    if(cancelled){stop();return;}const element=video.current!;element.srcObject=stream;await element.play();
    const fail=()=>{if(cancelled)return;setStatus('识别暂时中断，请重新开启');setEnabled(false);stop();};
-   const consume=(result:HandLandmarkerResult,time:number)=>{const seen=new Set<string>();let description='未检测到手 · 慢速自转';const pointing=new Set<number>();let following=false;
-     result.landmarks.forEach((points,i)=>{const key=result.handedness[i]?.[0]?.categoryName||String(i);seen.add(key);if(!mappers.has(key))mappers.set(key,new GestureMapper());const frame=describeHand(points,element.videoWidth/element.videoHeight);if(frame?.mode==='point')pointing.add(i);const output=mappers.get(key)!.step(frame,time);if(output.rotation)following=true;if(output.rotation)actions.current.onRotate(-output.rotation*actions.current.gain);if(output.cue&&time-(output.cue==='fireworks'?lastBurst:lastFlight)>(output.cue==='fireworks'?180:1200)){if(output.cue==='fireworks')lastBurst=time;else lastFlight=time;actions.current.onCue({type:output.cue,direction:output.direction,origin:output.origin});description=output.cue==='fireworks'?'已识别：握拳后张开':'已识别：张掌移动';}else if(frame)description=frame.mode==='point'?'食指转圈控制旋转':frame.mode==='fist'?'握拳已准备 · 张掌放烟花':frame.mode==='open'?'张掌已识别':'手已检测到';});
+   const consume=(result:HandLandmarkerResult,time:number)=>{const frames=result.landmarks.map(p=>describeHand(p,element.videoWidth/element.videoHeight));
+    if(frames.filter(f=>f?.mode==='open'&&f.palmFacing).length>=2)lastBoth=time;
+    const frozen=time-lastBoth<300;actions.current.onFreeze(frozen);
+    if(frozen){mappers.clear();drawHands(overlay.current,result.landmarks,new Set(),element.videoWidth,element.videoHeight);setStatus('双掌定住 · 收起一只手恢复');return;}
+    const seen=new Set<string>();let description='未检测到手 · 慢速自转';const pointing=new Set<number>();let following=false;
+     result.landmarks.forEach((points,i)=>{const key=result.handedness[i]?.[0]?.categoryName||String(i);seen.add(key);if(!mappers.has(key))mappers.set(key,new GestureMapper());const frame=describeHand(points,element.videoWidth/element.videoHeight);if(frame?.mode==='point')pointing.add(i);mappers.get(key)!.sensitive=actions.current.sensitive;const output=mappers.get(key)!.step(frame,time);if(output.rotation)following=true;if(output.rotation)actions.current.onRotate(-output.rotation*actions.current.gain);if(output.cue&&time-(output.cue==='fireworks'?lastBurst:lastFlight)>(output.cue==='fireworks'?180:1200)){if(output.cue==='fireworks')lastBurst=time;else lastFlight=time;actions.current.onCue({type:output.cue,direction:output.direction,origin:output.origin});description=output.cue==='fireworks'?'已识别：握拳后张开':'已识别：张掌移动';}else if(frame)description=frame.mode==='point'?'食指转圈控制旋转':frame.mode==='fist'?'握拳已准备 · 张掌放烟花':frame.mode==='open'?'张掌已识别':'手已检测到';});
      drawHands(overlay.current,result.landmarks,pointing,element.videoWidth,element.videoHeight);if(pointing.size)description=following?'转圈跟随中 · 松手后惯性旋转':'食指已锁定 · 请缓慢画圈';
      for(const [key,mapper] of mappers)if(!seen.has(key))mapper.step(null,time);
      setStatus(previous=>previous===description?previous:description);

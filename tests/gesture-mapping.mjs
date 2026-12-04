@@ -99,3 +99,12 @@ console.log('repeated bursts, proportional circles and directional swipes passed
  for(let t=250;t<650;t+=50)bursts+=m.step(frame('open'),t).cue==='fireworks';
  assert.equal(bursts,0,'gathered fingertips alone no longer arm fireworks');
 }
+
+{
+ const mapper=new GestureMapper();mapper.sensitive=true;let rotation=0;
+ for(let i=0;i<3;i++){const a=i*.3;rotation+=mapper.step(frame('point',.5+Math.cos(a)*.025,.5+Math.sin(a)*.025),i*50).rotation;}
+ assert.ok(rotation>.1,'opening responds to the first small circular arc');
+ const straight=new GestureMapper();straight.sensitive=true;let noise=0;
+ for(let i=0;i<15;i++)noise+=Math.abs(straight.step(frame('point',.3+i*.003,.5),i*50).rotation);
+ assert.equal(noise,0,'sensitive opening still rejects a straight sweep');
+}

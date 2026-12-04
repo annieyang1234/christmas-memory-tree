@@ -71,3 +71,59 @@ html,body,#root{width:100%;height:100%;overflow:hidden}main{width:100vw;height:1
 .bgm-progress::-moz-range-thumb{width:7px;height:7px;border:0;border-radius:50%;background:#d6c795}
 .bgm-timing{display:none;position:absolute;right:0;bottom:27px;white-space:nowrap;font:10px Georgia,serif;letter-spacing:.06em;color:#c9c5ac;text-shadow:0 1px 5px #00100d}
 .bgm-player:hover .bgm-timing,.bgm-player:focus-within .bgm-timing{display:block}
+
+/* A quiet gold prelude; the original scene stays mounted underneath. */
+.opening{position:fixed;inset:0;z-index:20;background:#01130e;display:grid;place-items:center;animation:opening-reveal 5.2s both}
+.opening-light{height:92dvh;width:min(90vw,69dvh);overflow:visible}
+.opening-trail{stroke:url(#opening-gold);stroke-width:1;stroke-linecap:round;stroke-dasharray:2600;stroke-dashoffset:2600;animation:opening-write 3.7s cubic-bezier(.35,.1,.25,1) .15s forwards}
+.opening-trail-soft{stroke-width:7;opacity:.27;filter:blur(7px)}
+.opening-star{stroke:#f0dfb1;stroke-width:1.2;fill:#d9bd6b08;opacity:0;transform-origin:300px 115px;animation:opening-crown 1.3s 2.9s both;filter:drop-shadow(0 0 9px #ddca8a70)}
+.opening-skip{position:absolute;right:26px;bottom:26px;border:1px solid #cab98c40;border-radius:50%;width:34px;height:34px;background:transparent;color:#d2c296;font:24px Georgia,serif;opacity:.65}
+@keyframes opening-write{to{stroke-dashoffset:0}}
+@keyframes opening-crown{from{opacity:0;scale:.65}to{opacity:1;scale:1}}
+@keyframes opening-reveal{0%,73%{opacity:1}100%{opacity:0}}
+.memory{perspective:1000px;isolation:isolate}
+.photo-depth{position:absolute;inset:0 0 26px;z-index:-1;pointer-events:none;border:1px solid #c5b78c45;background:linear-gradient(140deg,#b9b58e16,#01130e80);border-radius:2px;transform:translate(-7px,7px) rotate(-2.5deg);box-shadow:0 15px 36px #0005;animation:photo-layer .5s ease-out both}
+.photo-depth:after{content:'';position:absolute;inset:0;border:1px solid #bfb48b24;transform:translate(-6px,5px) rotate(-2deg);background:#15392c24}
+.photo-surface{padding:2px;background:#ddd7c5;box-shadow:0 16px 50px #0009,0 0 0 1px #cfbf8c40;transform:rotateY(-3deg) rotateX(1deg);transition:transform .45s ease-out}
+.memory:hover .photo-surface{transform:rotateY(0) rotateX(0)}
+.memory:before{inset:-45px;background:radial-gradient(ellipse,#b6ad711f,transparent 68%)}
+.memory time{height:30px;line-height:30px}
+@keyframes photo-layer{from{opacity:0;translate:10px -5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.opening{animation:none;display:none}.opening-trail,.opening-star,.photo-depth{animation:none}.photo-surface{transform:none;transition:none}}
+
+.memory .sharp-photo{left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+
+.gesture-opening{animation:none;pointer-events:none}.gesture-opening.completed{animation:gesture-finish 1s both}
+.gesture-opening .opening-trail{animation:none;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--draw));transition:stroke-dashoffset .07s linear}
+.gesture-opening .opening-star{animation:none;opacity:clamp(0,calc((var(--draw) - .9)*10),1)}
+.gesture-opening .opening-skip{pointer-events:auto}
+.opening-instruction{position:absolute;bottom:10%;display:flex;flex-direction:column;gap:12px;align-items:center;color:#b5b495;font:11px 'Microsoft YaHei',sans-serif;letter-spacing:.12em}
+.opening-instruction button{pointer-events:auto;background:#05271c;border:1px solid #cbb78450;color:#ded0a9;border-radius:30px;padding:12px 24px;font:13px 'Microsoft YaHei',sans-serif}
+.drawing-tree .gesture-control,.drawing-tree .fullscreen-control{z-index:22}
+@keyframes gesture-finish{to{opacity:0}}
+
+/* Optional recording stage: ?layout=portrait. Landscape remains the default. */
+html[data-layout=portrait] body{display:grid;place-items:center;background:#000b08}
+html[data-layout=portrait] #root{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}
+html[data-layout=portrait] main{width:100%;height:100%;background:#01130e}
+html[data-layout=portrait] .scene{top:33.333333%;bottom:0}
+html[data-layout=portrait] .gesture-control{position:static}
+html[data-layout=portrait] .camera-frame{position:absolute;left:0!important;top:0!important;bottom:auto!important;width:100%!important;height:33.333333%!important;border:0;border-bottom:1px solid #c9b78435;border-radius:0;cursor:default;z-index:8;box-shadow:none}
+html[data-layout=portrait] .camera-frame video{object-fit:cover;aspect-ratio:auto}
+html[data-layout=portrait] .camera-resize{display:none}
+html[data-layout=portrait] .gesture-icon{position:absolute;right:12px;top:calc(33.333333% + 12px);z-index:23}
+html[data-layout=portrait] .gesture-panel{position:absolute;right:12px;top:calc(33.333333% + 52px);z-index:23;width:min(260px,calc(100% - 24px));max-height:55%}
+html[data-layout=portrait] .fullscreen-control{position:absolute;right:54px;top:calc(33.333333% + 12px);z-index:23}
+html[data-layout=portrait] .bgm-player{position:absolute;right:12px;bottom:12px}
+html[data-layout=portrait] .opening{position:absolute}
+html[data-layout=portrait] .opening-light{position:absolute;height:64%;width:80%;bottom:0}
+html[data-layout=portrait] .opening-instruction{bottom:10%;font-size:10px}
+html[data-layout=portrait] .opening-instruction button{font-size:12px;padding:10px 16px}
+html[data-layout=portrait] .opening-skip{right:12px;bottom:56px}
+html[data-layout=portrait] .camera-frame.hidden{display:block!important;background:radial-gradient(ellipse at center,#103b2b,#01130e)}
+html[data-layout=portrait] .viewer{position:absolute;padding:20px}
+html[data-layout=portrait] .original img{max-width:90%;max-height:70dvh;margin:auto}
+
+html[data-layout=portrait] .drawing-tree .camera-frame{z-index:25}
+html[data-layout=portrait] .hand-overlay{object-fit:cover}

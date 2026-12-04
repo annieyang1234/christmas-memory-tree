@@ -1,6 +1,7 @@
 export type GestureFrame={mode:'point'|'fist'|'compact'|'open'|'other';x:number;y:number;palmFacing:boolean;angle?:number};
 export type GestureOutput={rotation:number;cue?:'fireworks'|'sleigh';direction?:{x:number;y:number};origin?:{x:number;y:number}};
 export class GestureMapper{
+ sensitive=false;
  private mode='';private since=0;private armedUntil=-1;private lastCue=-10000;private lastSwipe=-10000;private lastTime=-1;
  private path:{x:number;y:number;t:number;angle?:number}[]=[];
  private gatheredOrigin:{x:number;y:number}|undefined;
@@ -17,13 +18,13 @@ export class GestureMapper{
    const start=this.path[0],dx=frame.x-start.x,dy=frame.y-start.y,length=Math.hypot(dx,dy),angleChange=frame.angle!==undefined&&start.angle!==undefined?Math.abs(Math.atan2(Math.sin(frame.angle-start.angle),Math.cos(frame.angle-start.angle))):0;
    if(frame.palmFacing&&time-this.since>140&&time-this.lastSwipe>1500&&time-this.lastCue>450&&(length>.14||angleChange>.4)){result.cue='sleigh';result.direction=length>.08?{x:-dx/length,y:-dy/length}:{x:-Math.cos(frame.angle??0),y:-Math.sin(frame.angle??0)};this.lastSwipe=time;this.path=[];}
   }
-  if(frame.mode==='point'&&this.path.length>=4){
+  if(frame.mode==='point'&&this.path.length>=(this.sensitive?3:4)){
    const points=this.path,n=points.length,mx=points.reduce((s,p)=>s+p.x,0)/n,my=points.reduce((s,p)=>s+p.y,0)/n;
    let xx=0,xy=0,yy=0,xq=0,yq=0;
    for(const p of points){const x=p.x-mx,y=p.y-my,q=x*x+y*y;xx+=x*x;xy+=x*y;yy+=y*y;xq+=x*q;yq+=y*q;}
    const determinant=xx*yy-xy*xy;
-   if(determinant>1e-8){const cx=mx+(xq*yy-yq*xy)/(2*determinant),cy=my+(yq*xx-xq*xy)/(2*determinant);const radii=points.map(p=>Math.hypot(p.x-cx,p.y-cy)),radius=radii.reduce((a,b)=>a+b,0)/n,error=Math.sqrt(radii.reduce((s,r)=>s+(r-radius)**2,0)/n);
-    if(radius>.018&&radius<.45&&error/radius<.3){const a=points.at(-2)!,b=points.at(-1)!;let delta=Math.atan2(b.y-cy,b.x-cx)-Math.atan2(a.y-cy,a.x-cx);delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<.8)result.rotation=delta;}
+   if(determinant>(this.sensitive?1e-12:1e-8)){const cx=mx+(xq*yy-yq*xy)/(2*determinant),cy=my+(yq*xx-xq*xy)/(2*determinant);const radii=points.map(p=>Math.hypot(p.x-cx,p.y-cy)),radius=radii.reduce((a,b)=>a+b,0)/n,error=Math.sqrt(radii.reduce((s,r)=>s+(r-radius)**2,0)/n);
+    if(radius>(this.sensitive?.012:.018)&&radius<.45&&error/radius<(this.sensitive?.38:.3)){const a=points.at(-2)!,b=points.at(-1)!;let delta=Math.atan2(b.y-cy,b.x-cx)-Math.atan2(a.y-cy,a.x-cx);delta=Math.atan2(Math.sin(delta),Math.cos(delta));if(Math.abs(delta)<(this.sensitive?1.2:.8))result.rotation=delta;}
    }
   }
   return result;
